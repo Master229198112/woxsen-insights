@@ -8,11 +8,11 @@ import { authOptions } from '@/lib/auth-config';
 export async function GET(request) {
   try {
     console.log('🔍 Admin users API called');
-    
+
     // Pass authOptions to getServerSession
     const session = await getServerSession(authOptions);
     console.log('👤 Session:', session?.user?.email, 'Role:', session?.user?.role);
-    
+
     if (!session || session.user.role !== 'admin') {
       console.log('❌ Unauthorized access attempt');
       return NextResponse.json(
@@ -27,7 +27,7 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const status = searchParams.get('status'); // approved, pending, all
     console.log('📊 Filter status:', status);
-    
+
     let filter = {};
     if (status === 'pending') {
       filter.isApproved = false;
@@ -37,13 +37,19 @@ export async function GET(request) {
 
     console.log('🔍 Query filter:', filter);
 
+    // Optimized query with lean() and field selection
     const users = await User.find(filter)
-      .select('-password')
-      .sort({ createdAt: -1 });
+      .select('name email role department isApproved createdAt') // Only select needed fields
+      .sort({ createdAt: -1 })
+      .lean(); // Convert to plain JavaScript objects for better performance
 
     console.log('👥 Found users:', users.length);
 
-    return NextResponse.json({ users });
+    // Add cache headers for better performance
+    const response = NextResponse.json({ users });
+    response.headers.set('Cache-Control', 'private, max-age=60, stale-while-revalidate=30');
+
+    return response;
 
   } catch (error) {
     console.error('❌ Get users error:', error);
