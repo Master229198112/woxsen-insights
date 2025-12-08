@@ -60,8 +60,8 @@ const UserCard = memo(({ user, onAction, isLoading }) => {
 
                 {/* Role Badge - NEW */}
                 <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${user.role === 'admin'
-                    ? 'bg-purple-100 text-purple-800'
-                    : 'bg-blue-100 text-blue-800'
+                  ? 'bg-purple-100 text-purple-800'
+                  : 'bg-blue-100 text-blue-800'
                   }`}>
                   {user.role === 'admin' ? (
                     <>
@@ -78,8 +78,8 @@ const UserCard = memo(({ user, onAction, isLoading }) => {
 
                 {/* Approval Status Badge */}
                 <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${user.isApproved
-                    ? 'bg-green-100 text-green-800'
-                    : 'bg-yellow-100 text-yellow-800'
+                  ? 'bg-green-100 text-green-800'
+                  : 'bg-yellow-100 text-yellow-800'
                   }`}>
                   {user.isApproved ? (
                     <>
@@ -236,6 +236,7 @@ export default function AdminUsers() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const [users, setUsers] = useState([]);
+  const [allUsers, setAllUsers] = useState([]); // For stats calculation
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('pending');
   const [actionLoading, setActionLoading] = useState({});
@@ -261,6 +262,16 @@ export default function AdminUsers() {
   const fetchUsers = async () => {
     try {
       setLoading(true);
+
+      // Fetch all users for stats (always)
+      const allUsersResponse = await fetch(`/api/admin/users?status=all`);
+      const allUsersData = await allUsersResponse.json();
+
+      if (allUsersResponse.ok) {
+        setAllUsers(allUsersData.users);
+      }
+
+      // Fetch filtered users for display
       const response = await fetch(`/api/admin/users?status=${filter}`);
       const data = await response.json();
 
@@ -274,11 +285,12 @@ export default function AdminUsers() {
     }
   };
 
-  // Memoized filtered users
-  const pendingUsers = useMemo(() => users.filter(user => !user.isApproved), [users]);
-  const approvedUsers = useMemo(() => users.filter(user => user.isApproved), [users]);
+  // Memoized filtered users - calculated from allUsers for accurate stats
+  const pendingUsers = useMemo(() => allUsers.filter(user => !user.isApproved), [allUsers]);
+  const approvedUsers = useMemo(() => allUsers.filter(user => user.isApproved), [allUsers]);
+  const adminUsers = useMemo(() => allUsers.filter(user => user.role === 'admin'), [allUsers]);
 
-  // Memoized paginated users
+  // Memoized paginated users - from filtered display users
   const paginatedUsers = useMemo(() => {
     const startIndex = (currentPage - 1) * itemsPerPage;
     const endIndex = startIndex + itemsPerPage;
@@ -352,7 +364,7 @@ export default function AdminUsers() {
           </div>
         </div>
 
-        {/* Stats Cards */}
+        {/* Stats Cards - Now using allUsers for accurate counts */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           <Card>
             <CardContent className="p-6">
@@ -384,15 +396,15 @@ export default function AdminUsers() {
                 <Users className="h-8 w-8 text-blue-600" />
                 <div className="ml-4">
                   <p className="text-sm font-medium text-gray-600">Total Users</p>
-                  <p className="text-2xl font-bold text-gray-900">{users.length}</p>
+                  <p className="text-2xl font-bold text-gray-900">{allUsers.length}</p>
                 </div>
               </div>
             </CardContent>
           </Card>
         </div>
 
-        {/* Filter Tabs */}
-        <div className="flex space-x-1 mb-6">
+        {/* Filter Tabs - Added Admins Only filter */}
+        <div className="flex flex-wrap gap-2 mb-6">
           <Button
             variant={filter === 'pending' ? 'default' : 'outline'}
             onClick={() => setFilter('pending')}
@@ -406,10 +418,18 @@ export default function AdminUsers() {
             Approved ({approvedUsers.length})
           </Button>
           <Button
+            variant={filter === 'admins' ? 'default' : 'outline'}
+            onClick={() => setFilter('admins')}
+            className={filter === 'admins' ? 'bg-purple-600 hover:bg-purple-700' : 'border-purple-200 text-purple-600 hover:bg-purple-50'}
+          >
+            <Shield className="h-4 w-4 mr-1" />
+            Admins Only ({adminUsers.length})
+          </Button>
+          <Button
             variant={filter === 'all' ? 'default' : 'outline'}
             onClick={() => setFilter('all')}
           >
-            All Users ({users.length})
+            All Users ({allUsers.length})
           </Button>
         </div>
 

@@ -25,7 +25,7 @@ export async function GET(request) {
     await connectDB();
 
     const { searchParams } = new URL(request.url);
-    const status = searchParams.get('status'); // approved, pending, all
+    const status = searchParams.get('status'); // approved, pending, admins, all
     console.log('📊 Filter status:', status);
 
     let filter = {};
@@ -33,6 +33,8 @@ export async function GET(request) {
       filter.isApproved = false;
     } else if (status === 'approved') {
       filter.isApproved = true;
+    } else if (status === 'admins') {
+      filter.role = 'admin';
     }
 
     console.log('🔍 Query filter:', filter);
