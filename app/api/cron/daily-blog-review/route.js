@@ -58,8 +58,8 @@ export async function GET(request) {
         const blogsByDepartment = {};
 
         pendingBlogs.forEach(blog => {
-            // Get department from author, default to "Admin" if not set
-            const department = blog.author?.department || 'Admin';
+            // Get department from author, default to "admins" if not set
+            const department = blog.author?.department || 'admins';
 
             if (!blogsByDepartment[department]) {
                 blogsByDepartment[department] = [];
@@ -83,10 +83,10 @@ export async function GET(request) {
         for (const [department, blogs] of Object.entries(blogsByDepartment)) {
             console.log(`\n🔍 [CRON] Processing department: ${department} (${blogs.length} blogs)`);
 
-            // Find admins for this department
-            const admins = await User.find({
+            // Find admins for this department (case-insensitive)
+            let admins = await User.find({
                 role: 'admin',
-                department: department,
+                department: { $regex: new RegExp(`^${department}$`, 'i') }, // Case-insensitive match
                 isApproved: true
             })
                 .select('name email department')
@@ -94,12 +94,27 @@ export async function GET(request) {
 
             console.log(`👥 [CRON] Found ${admins.length} admin(s) for ${department}`);
 
+            // If no admins found for specific department, fall back to "admins" department
+            if (admins.length === 0 && department.toLowerCase() !== 'admins') {
+                console.log(`⚠️ [CRON] No admins found for ${department}, falling back to "admins" department`);
+
+                admins = await User.find({
+                    role: 'admin',
+                    department: { $regex: new RegExp('^admins$', 'i') }, // Case-insensitive "admins"
+                    isApproved: true
+                })
+                    .select('name email department')
+                    .lean();
+
+                console.log(`👥 [CRON] Found ${admins.length} fallback admin(s) in "admins" department`);
+            }
+
             if (admins.length === 0) {
-                console.log(`⚠️ [CRON] No admins found for department: ${department}`);
+                console.log(`❌ [CRON] No admins found for department: ${department} (even after fallback)`);
                 emailResults.errors.push({
                     department,
                     blogCount: blogs.length,
-                    error: 'No admins found for this department'
+                    error: 'No admins found for this department or fallback admins department'
                 });
                 continue;
             }
