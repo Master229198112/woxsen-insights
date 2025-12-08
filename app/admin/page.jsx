@@ -8,11 +8,11 @@ import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import Navbar from '@/components/layout/Navbar';
 import SmartAutoRefresh from '@/components/admin/SmartAutoRefresh';
-import { 
-  Users, 
-  FileText, 
-  Clock, 
-  CheckCircle, 
+import {
+  Users,
+  FileText,
+  Clock,
+  CheckCircle,
   TrendingUp,
   UserCheck,
   PenTool,
@@ -20,7 +20,8 @@ import {
   BarChart3,
   Eye,
   Calendar,
-  Mail
+  Mail,
+  Download
 } from 'lucide-react';
 
 export default function AdminDashboard() {
@@ -31,12 +32,12 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     if (status === 'loading') return;
-    
+
     if (!session || session.user.role !== 'admin') {
       router.push('/');
       return;
     }
-    
+
     fetchDashboardData();
   }, [session, status, router]);
 
@@ -91,6 +92,14 @@ export default function AdminDashboard() {
       href: '/admin/blogs',
       color: 'bg-green-500',
       urgent: dashboardData.blogs.pending > 0
+    },
+    {
+      title: 'Report Management',
+      description: 'Generate and download blog reports',
+      icon: Download,
+      href: '/admin/reports',
+      color: 'bg-orange-500',
+      urgent: false
     },
     {
       title: 'Newsletter Management',
@@ -159,7 +168,7 @@ export default function AdminDashboard() {
   return (
     <div className="min-h-screen bg-gray-50">
       <Navbar />
-      
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="mb-8">
@@ -172,7 +181,7 @@ export default function AdminDashboard() {
                 Welcome back, {session?.user?.name}! Manage your Woxsen Insights platform.
               </p>
             </div>
-            
+
             {/* Smart Auto-Refresh Controls - DISABLED */}
             <SmartAutoRefresh
               onRefresh={fetchDashboardData}
