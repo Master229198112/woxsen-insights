@@ -24,10 +24,10 @@ export async function POST(request) {
       // Use custom date range
       weekStart = new Date(customStartDate);
       weekStart.setHours(0, 0, 0, 0);
-      
+
       weekEnd = new Date(customEndDate);
       weekEnd.setHours(23, 59, 59, 999);
-      
+
       console.log(`📅 Using custom date range: ${weekStart.toISOString()} to ${weekEnd.toISOString()}`);
     } else {
       // Calculate week range (0 = last week, 1 = week before last, etc.)
@@ -35,15 +35,15 @@ export async function POST(request) {
       const offsetDays = weekOffset * 7;
       const currentDay = now.getDay();
       const daysSinceMonday = currentDay === 0 ? 6 : currentDay - 1;
-      
+
       weekStart = new Date(now);
       weekStart.setDate(now.getDate() - daysSinceMonday - 7 - offsetDays);
       weekStart.setHours(0, 0, 0, 0);
-      
+
       weekEnd = new Date(weekStart);
       weekEnd.setDate(weekStart.getDate() + 6);
       weekEnd.setHours(23, 59, 59, 999);
-      
+
       console.log(`📅 Using calculated week range: ${weekStart.toISOString()} to ${weekEnd.toISOString()}`);
     }
 
@@ -128,7 +128,11 @@ export async function POST(request) {
   } catch (error) {
     console.error('Weekly newsletter generation error:', error);
     return NextResponse.json(
-      { error: 'Failed to generate weekly newsletter' },
+      {
+        error: 'Failed to generate weekly newsletter',
+        details: error.message,
+        ...(process.env.NODE_ENV === 'development' && { stack: error.stack })
+      },
       { status: 500 }
     );
   }
@@ -152,11 +156,11 @@ export async function GET(request) {
     const offsetDays = weekOffset * 7;
     const currentDay = now.getDay();
     const daysSinceMonday = currentDay === 0 ? 6 : currentDay - 1;
-    
+
     const weekStart = new Date(now);
     weekStart.setDate(now.getDate() - daysSinceMonday - 7 - offsetDays);
     weekStart.setHours(0, 0, 0, 0);
-    
+
     const weekEnd = new Date(weekStart);
     weekEnd.setDate(weekStart.getDate() + 6);
     weekEnd.setHours(23, 59, 59, 999);
@@ -183,7 +187,11 @@ export async function GET(request) {
   } catch (error) {
     console.error('Weekly content preview error:', error);
     return NextResponse.json(
-      { error: 'Failed to preview weekly content' },
+      {
+        error: 'Failed to preview weekly content',
+        details: error.message,
+        ...(process.env.NODE_ENV === 'development' && { stack: error.stack })
+      },
       { status: 500 }
     );
   }

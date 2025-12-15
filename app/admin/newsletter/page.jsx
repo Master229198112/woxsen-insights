@@ -76,9 +76,9 @@ const NewsletterManagement = () => {
           subject: `📰 Woxsen Insights Digest - ${new Date(customDateRange.startDate).toLocaleDateString()} to ${new Date(customDateRange.endDate).toLocaleDateString()}`
         })
       });
-      
+
       const data = await response.json();
-      
+
       if (response.ok) {
         alert(`Custom newsletter generated successfully: "${data.newsletter.title}"`);
         fetchNewsletters();
@@ -97,22 +97,47 @@ const NewsletterManagement = () => {
   const generateWeeklyNewsletter = async () => {
     try {
       setActionLoading('generate');
+
+      // Calculate last week's date range (Monday to Sunday)
+      const now = new Date();
+      const currentDay = now.getDay();
+      const daysSinceMonday = currentDay === 0 ? 6 : currentDay - 1;
+
+      const lastWeekStart = new Date(now);
+      lastWeekStart.setDate(now.getDate() - daysSinceMonday - 7);
+      lastWeekStart.setHours(0, 0, 0, 0);
+
+      const lastWeekEnd = new Date(lastWeekStart);
+      lastWeekEnd.setDate(lastWeekStart.getDate() + 6);
+      lastWeekEnd.setHours(23, 59, 59, 999);
+
+      const startDate = lastWeekStart.toISOString().split('T')[0];
+      const endDate = lastWeekEnd.toISOString().split('T')[0];
+
+      console.log('Generating newsletter for last week:', { startDate, endDate });
+
       const response = await fetch('/api/newsletter/generate-weekly', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customStartDate: startDate,
+          customEndDate: endDate,
+          title: `Weekly Digest - ${lastWeekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - ${lastWeekEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`,
+          subject: `🌟 Woxsen Insights Weekly - ${lastWeekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - ${lastWeekEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
+        })
       });
-      
+
       const data = await response.json();
-      
+
       if (response.ok) {
         alert(`Weekly newsletter generated successfully: "${data.newsletter.title}"`);
         fetchNewsletters();
       } else {
-        alert(`Error: ${data.error}`);
+        alert(`Error: ${data.error || 'Unknown error'}`);
       }
     } catch (error) {
       console.error('Generate weekly error:', error);
-      alert('Failed to generate weekly newsletter');
+      alert(`Failed to generate weekly newsletter: ${error.message || 'Unknown error'}`);
     } finally {
       setActionLoading(null);
     }
@@ -124,7 +149,7 @@ const NewsletterManagement = () => {
       setActionLoading('preview');
       const response = await fetch('/api/newsletter/generate-weekly');
       const data = await response.json();
-      
+
       if (response.ok) {
         setWeeklyPreview(data);
         setShowPreview(true);
@@ -152,7 +177,7 @@ const NewsletterManagement = () => {
 
     try {
       setActionLoading(newsletterId + (isTest ? '-test' : '-send'));
-      
+
       const response = await fetch('/api/newsletter/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -161,9 +186,9 @@ const NewsletterManagement = () => {
           ...(isTest && { testEmail })
         })
       });
-      
+
       const data = await response.json();
-      
+
       if (response.ok) {
         if (isTest) {
           alert(`Test email sent to ${testEmail}`);
@@ -189,13 +214,13 @@ const NewsletterManagement = () => {
 
     try {
       setActionLoading(newsletterId + '-delete');
-      
+
       const response = await fetch(`/api/newsletter/manage?id=${newsletterId}`, {
         method: 'DELETE'
       });
-      
+
       const data = await response.json();
-      
+
       if (response.ok) {
         alert('Newsletter deleted successfully');
         fetchNewsletters();
@@ -267,7 +292,7 @@ const NewsletterManagement = () => {
             </div>
           </div>
         </div>
-        
+
         <div className="bg-white p-6 rounded-lg shadow-md">
           <div className="flex items-center">
             <div className="flex-1">
@@ -279,7 +304,7 @@ const NewsletterManagement = () => {
             </div>
           </div>
         </div>
-        
+
         <div className="bg-white p-6 rounded-lg shadow-md">
           <div className="flex items-center">
             <div className="flex-1">
@@ -291,7 +316,7 @@ const NewsletterManagement = () => {
             </div>
           </div>
         </div>
-        
+
         <div className="bg-white p-6 rounded-lg shadow-md">
           <div className="flex items-center">
             <div className="flex-1">
@@ -320,45 +345,111 @@ const NewsletterManagement = () => {
             )}
             Generate Last Week
           </button>
-          
+
           <button
-            onClick={() => {
-              // Generate for current month
-              const now = new Date();
-              const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-              const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-              
-              setCustomDateRange({
-                startDate: startOfMonth.toISOString().split('T')[0],
-                endDate: endOfMonth.toISOString().split('T')[0]
-              });
-              setShowDatePicker(true);
+            onClick={async () => {
+              try {
+                setActionLoading('generate-month');
+
+                // Generate for current month
+                const now = new Date();
+                const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+                const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+
+                const startDate = startOfMonth.toISOString().split('T')[0];
+                const endDate = endOfMonth.toISOString().split('T')[0];
+
+                console.log('Generating newsletter for this month:', { startDate, endDate });
+
+                const response = await fetch('/api/newsletter/generate-weekly', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    customStartDate: startDate,
+                    customEndDate: endDate,
+                    title: `Monthly Newsletter - ${now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}`,
+                    subject: `📰 Woxsen Insights - ${now.toLocaleDateString('en-US', { month: 'long' })} Edition`
+                  })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                  alert(`Monthly newsletter generated successfully: "${data.newsletter.title}"`);
+                  fetchNewsletters();
+                } else {
+                  alert(`Error: ${data.error || 'Unknown error'}`);
+                }
+              } catch (error) {
+                console.error('Generate month error:', error);
+                alert(`Failed to generate monthly newsletter: ${error.message || 'Unknown error'}`);
+              } finally {
+                setActionLoading(null);
+              }
             }}
-            className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center gap-2"
+            disabled={actionLoading === 'generate-month'}
+            className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
           >
-            <span>📅</span>
+            {actionLoading === 'generate-month' ? (
+              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+            ) : (
+              <span>📅</span>
+            )}
             This Month's Content
           </button>
-          
+
           <button
-            onClick={() => {
-              // Generate for last 30 days
-              const now = new Date();
-              const thirtyDaysAgo = new Date();
-              thirtyDaysAgo.setDate(now.getDate() - 30);
-              
-              setCustomDateRange({
-                startDate: thirtyDaysAgo.toISOString().split('T')[0],
-                endDate: now.toISOString().split('T')[0]
-              });
-              setShowDatePicker(true);
+            onClick={async () => {
+              try {
+                setActionLoading('generate-30days');
+
+                // Generate for last 30 days
+                const now = new Date();
+                const thirtyDaysAgo = new Date();
+                thirtyDaysAgo.setDate(now.getDate() - 30);
+
+                const startDate = thirtyDaysAgo.toISOString().split('T')[0];
+                const endDate = now.toISOString().split('T')[0];
+
+                console.log('Generating newsletter for last 30 days:', { startDate, endDate });
+
+                const response = await fetch('/api/newsletter/generate-weekly', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    customStartDate: startDate,
+                    customEndDate: endDate,
+                    title: `30-Day Newsletter - ${thirtyDaysAgo.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} to ${now.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`,
+                    subject: `📰 Woxsen Insights - Last 30 Days Digest`
+                  })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                  alert(`30-day newsletter generated successfully: "${data.newsletter.title}"`);
+                  fetchNewsletters();
+                } else {
+                  alert(`Error: ${data.error || 'Unknown error'}`);
+                }
+              } catch (error) {
+                console.error('Generate 30-day error:', error);
+                alert(`Failed to generate 30-day newsletter: ${error.message || 'Unknown error'}`);
+              } finally {
+                setActionLoading(null);
+              }
             }}
-            className="bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700 flex items-center gap-2"
+            disabled={actionLoading === 'generate-30days'}
+            className="bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
           >
-            <span>📆</span>
+            {actionLoading === 'generate-30days' ? (
+              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+            ) : (
+              <span>📆</span>
+            )}
             Last 30 Days
           </button>
-          
+
           <button
             onClick={() => setShowDatePicker(!showDatePicker)}
             className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 flex items-center gap-2"
@@ -366,7 +457,7 @@ const NewsletterManagement = () => {
             <span>📅</span>
             Custom Date Range
           </button>
-          
+
           <button
             onClick={previewWeeklyContent}
             disabled={actionLoading === 'preview'}
@@ -379,7 +470,7 @@ const NewsletterManagement = () => {
             )}
             Preview Weekly Content
           </button>
-          
+
           <button
             onClick={() => window.open('/api/newsletter/preview', '_blank')}
             className="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 flex items-center gap-2"
@@ -387,7 +478,7 @@ const NewsletterManagement = () => {
             <span>🖥️</span>
             Preview Newsletter Template
           </button>
-          
+
           <button
             onClick={() => window.location.href = '/admin/newsletter/delivery-status'}
             className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 flex items-center gap-2"
@@ -396,7 +487,7 @@ const NewsletterManagement = () => {
             Delivery Status & Resume
           </button>
         </div>
-        
+
         {/* Custom Date Picker */}
         {showDatePicker && (
           <div className="border-t pt-4 mt-4">
@@ -450,7 +541,7 @@ const NewsletterManagement = () => {
         <div className="px-6 py-4 border-b border-gray-200">
           <h2 className="text-lg font-semibold text-gray-900">Newsletters</h2>
         </div>
-        
+
         {loading ? (
           <div className="p-8 text-center">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
@@ -481,7 +572,7 @@ const NewsletterManagement = () => {
                         </span>
                       </div>
                     </div>
-                    
+
                     <div className="flex items-center space-x-2">
                       <button
                         onClick={() => window.open(`/api/newsletter/preview?id=${newsletter._id}`, '_blank')}
@@ -489,7 +580,7 @@ const NewsletterManagement = () => {
                       >
                         Preview
                       </button>
-                      
+
                       {newsletter.status !== 'sent' && (
                         <>
                           <input
@@ -509,7 +600,7 @@ const NewsletterManagement = () => {
                           >
                             {actionLoading === newsletter._id + '-test' ? '...' : 'Test'}
                           </button>
-                          
+
                           <button
                             onClick={() => sendNewsletter(newsletter._id, false)}
                             disabled={actionLoading === newsletter._id + '-send'}
@@ -519,7 +610,7 @@ const NewsletterManagement = () => {
                           </button>
                         </>
                       )}
-                      
+
                       {newsletter.status !== 'sent' && (
                         <button
                           onClick={() => deleteNewsletter(newsletter._id, newsletter.title)}
@@ -555,7 +646,7 @@ const NewsletterManagement = () => {
                 </button>
               </div>
             </div>
-            
+
             <div className="p-6">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
                 <div className="bg-blue-50 p-4 rounded-lg text-center">
@@ -579,7 +670,7 @@ const NewsletterManagement = () => {
                   <div className="text-sm text-red-800">Patents</div>
                 </div>
               </div>
-              
+
               {weeklyPreview.content?.summary?.totalItems === 0 ? (
                 <div className="text-center py-8 text-gray-500">
                   <p>No content found for this week.</p>
@@ -604,7 +695,7 @@ const NewsletterManagement = () => {
                 </div>
               )}
             </div>
-            
+
             <div className="p-6 border-t border-gray-200 bg-gray-50">
               <div className="flex justify-end space-x-3">
                 <button

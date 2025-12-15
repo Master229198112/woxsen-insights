@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Navbar from '@/components/layout/Navbar';
-import { FileText, Download, Calendar, TrendingUp, BarChart3 } from 'lucide-react';
+import { FileText, Download, Calendar, TrendingUp, BarChart3, Mail } from 'lucide-react';
 
 export default function ReportManagement() {
     const { data: session, status } = useSession();
@@ -16,6 +16,8 @@ export default function ReportManagement() {
     const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
     const [loading, setLoading] = useState(false);
     const [stats, setStats] = useState(null);
+    const [emailAddress, setEmailAddress] = useState('');
+    const [sendingEmail, setSendingEmail] = useState(false);
 
     // Redirect if not admin
     if (status === 'loading') {
@@ -113,6 +115,46 @@ export default function ReportManagement() {
         }
     };
 
+    const handleSendEmail = async () => {
+        // Validate email
+        if (!emailAddress || !emailAddress.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) {
+            alert('Please enter a valid email address');
+            return;
+        }
+
+        try {
+            setSendingEmail(true);
+
+            const requestBody = {
+                email: emailAddress,
+                type: reportType,
+                ...(reportType === 'monthly' && { month: selectedMonth, year: selectedYear }),
+                ...(reportType === 'yearly' && { year: selectedYear })
+            };
+
+            const response = await fetch('/api/admin/reports/blogs/send-email', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(requestBody)
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || 'Failed to send email');
+            }
+
+            alert(`✅ Report sent successfully to ${emailAddress}!\n\nStats:\n• Total: ${data.stats.total}\n• Published: ${data.stats.published}\n• Draft: ${data.stats.draft}`);
+            setEmailAddress(''); // Clear email field
+
+        } catch (error) {
+            console.error('Error sending email:', error);
+            alert(`Failed to send email: ${error.message}`);
+        } finally {
+            setSendingEmail(false);
+        }
+    };
+
     return (
         <div className="min-h-screen bg-gray-50">
             <Navbar />
@@ -145,8 +187,8 @@ export default function ReportManagement() {
                                 <button
                                     onClick={() => setReportType('weekly')}
                                     className={`p-4 border-2 rounded-lg transition-all ${reportType === 'weekly'
-                                            ? 'border-blue-600 bg-blue-50'
-                                            : 'border-gray-200 hover:border-gray-300'
+                                        ? 'border-blue-600 bg-blue-50'
+                                        : 'border-gray-200 hover:border-gray-300'
                                         }`}
                                 >
                                     <Calendar className={`h-6 w-6 mx-auto mb-2 ${reportType === 'weekly' ? 'text-blue-600' : 'text-gray-400'
@@ -159,8 +201,8 @@ export default function ReportManagement() {
                                 <button
                                     onClick={() => setReportType('monthly')}
                                     className={`p-4 border-2 rounded-lg transition-all ${reportType === 'monthly'
-                                            ? 'border-blue-600 bg-blue-50'
-                                            : 'border-gray-200 hover:border-gray-300'
+                                        ? 'border-blue-600 bg-blue-50'
+                                        : 'border-gray-200 hover:border-gray-300'
                                         }`}
                                 >
                                     <TrendingUp className={`h-6 w-6 mx-auto mb-2 ${reportType === 'monthly' ? 'text-blue-600' : 'text-gray-400'
@@ -173,8 +215,8 @@ export default function ReportManagement() {
                                 <button
                                     onClick={() => setReportType('yearly')}
                                     className={`p-4 border-2 rounded-lg transition-all ${reportType === 'yearly'
-                                            ? 'border-blue-600 bg-blue-50'
-                                            : 'border-gray-200 hover:border-gray-300'
+                                        ? 'border-blue-600 bg-blue-50'
+                                        : 'border-gray-200 hover:border-gray-300'
                                         }`}
                                 >
                                     <BarChart3 className={`h-6 w-6 mx-auto mb-2 ${reportType === 'yearly' ? 'text-blue-600' : 'text-gray-400'
@@ -262,6 +304,51 @@ export default function ReportManagement() {
                                     </>
                                 )}
                             </Button>
+                        </div>
+
+                        {/* Divider */}
+                        <div className="flex items-center gap-4 py-4">
+                            <div className="flex-1 border-t border-gray-300"></div>
+                            <span className="text-sm text-gray-500 font-medium">OR</span>
+                            <div className="flex-1 border-t border-gray-300"></div>
+                        </div>
+
+                        {/* Email Section */}
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-3">
+                                Send Report via Email
+                            </label>
+                            <div className="flex gap-3">
+                                <input
+                                    type="email"
+                                    value={emailAddress}
+                                    onChange={(e) => setEmailAddress(e.target.value)}
+                                    placeholder="Enter email address"
+                                    className="flex-1 px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                    disabled={sendingEmail}
+                                />
+                                <Button
+                                    onClick={handleSendEmail}
+                                    disabled={sendingEmail || !emailAddress}
+                                    className="bg-green-600 hover:bg-green-700 text-white font-semibold px-6"
+                                    size="lg"
+                                >
+                                    {sendingEmail ? (
+                                        <>
+                                            <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
+                                            Sending...
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Mail className="mr-2 h-5 w-5" />
+                                            Send Email
+                                        </>
+                                    )}
+                                </Button>
+                            </div>
+                            <p className="mt-2 text-xs text-gray-500">
+                                The Excel report will be sent as an email attachment to the specified address.
+                            </p>
                         </div>
                     </CardContent>
                 </Card>
