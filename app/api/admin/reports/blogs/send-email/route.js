@@ -201,72 +201,72 @@ export async function POST(request) {
         const subject = `Blog Report - ${reportTypeText} - ${periodText}`;
 
         const html = `
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #000000; color: #ffffff;">
                 <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; text-align: center; color: white;">
                     <h1 style="margin: 0; font-size: 28px;">📊 Blog Report</h1>
                     <p style="margin: 10px 0 0 0; font-size: 16px; opacity: 0.9;">Woxsen Insights</p>
                 </div>
                 
-                <div style="padding: 30px; background: #f9f9f9;">
-                    <p style="font-size: 16px; margin-bottom: 20px;">Hello,</p>
+                <div style="padding: 30px; background: #000000;">
+                    <p style="font-size: 16px; margin-bottom: 20px; color: #ffffff;">Hello,</p>
                     
-                    <p style="font-size: 14px; line-height: 1.6;">
+                    <p style="font-size: 14px; line-height: 1.6; color: #cccccc;">
                         Please find attached the blog report you requested. The Excel file contains comprehensive data about blog posts for the specified period.
                     </p>
                     
-                    <div style="background: white; border-left: 4px solid #667eea; padding: 20px; margin: 20px 0; border-radius: 4px;">
+                    <div style="background: #1a1a1a; border-left: 4px solid #667eea; padding: 20px; margin: 20px 0; border-radius: 4px;">
                         <h3 style="margin-top: 0; color: #667eea; font-size: 16px;">📋 Report Details</h3>
                         <table style="width: 100%; font-size: 14px; line-height: 1.8;">
                             <tr>
-                                <td style="color: #666;"><strong>Type:</strong></td>
-                                <td>${reportTypeText} Report</td>
+                                <td style="color: #999999;"><strong>Type:</strong></td>
+                                <td style="color: #ffffff;">${reportTypeText} Report</td>
                             </tr>
                             <tr>
-                                <td style="color: #666;"><strong>Period:</strong></td>
-                                <td>${periodText}</td>
+                                <td style="color: #999999;"><strong>Period:</strong></td>
+                                <td style="color: #ffffff;">${periodText}</td>
                             </tr>
                             <tr>
-                                <td style="color: #666;"><strong>Total Blogs:</strong></td>
-                                <td>${blogs.length}</td>
+                                <td style="color: #999999;"><strong>Total Blogs:</strong></td>
+                                <td style="color: #ffffff;">${blogs.length}</td>
                             </tr>
                             <tr>
-                                <td style="color: #666;"><strong>Published:</strong></td>
+                                <td style="color: #999999;"><strong>Published:</strong></td>
                                 <td style="color: #10b981;">${totalPublished}</td>
                             </tr>
                             <tr>
-                                <td style="color: #666;"><strong>Draft:</strong></td>
+                                <td style="color: #999999;"><strong>Draft:</strong></td>
                                 <td style="color: #f59e0b;">${totalDraft}</td>
                             </tr>
                         </table>
                     </div>
                     
-                    <div style="background: #e0e7ff; padding: 15px; border-radius: 4px; margin: 20px 0;">
-                        <p style="margin: 0; font-size: 13px; color: #4338ca;">
-                            <strong>📎 Attachment:</strong> ${filename}
+                    <div style="background: #1a1a2e; border: 1px solid #667eea; padding: 15px; border-radius: 4px; margin: 20px 0;">
+                        <p style="margin: 0; font-size: 13px; color: #8b9dc3;">
+                            <strong style="color: #667eea;">📎 Attachment:</strong> <span style="color: #ffffff;">${filename}</span>
                         </p>
                     </div>
                     
-                    <div style="background: white; padding: 20px; border-radius: 4px; margin: 20px 0;">
-                        <h4 style="margin-top: 0; color: #333; font-size: 14px;">📄 Report Contents:</h4>
-                        <ul style="margin: 10px 0; padding-left: 20px; font-size: 13px; line-height: 1.8; color: #666;">
-                            <li><strong>Sheet 1 - Blog Details:</strong> Complete list with author, department, title, date, category, status, and public link</li>
-                            <li><strong>Sheet 2 - Department Statistics:</strong> Department-wise breakdown with totals and percentages</li>
+                    <div style="background: #1a1a1a; padding: 20px; border-radius: 4px; margin: 20px 0; border: 1px solid #333333;">
+                        <h4 style="margin-top: 0; color: #ffffff; font-size: 14px;">📄 Report Contents:</h4>
+                        <ul style="margin: 10px 0; padding-left: 20px; font-size: 13px; line-height: 1.8; color: #cccccc;">
+                            <li><strong style="color: #ffffff;">Sheet 1 - Blog Details:</strong> Complete list with author, department, title, date, category, status, and public link</li>
+                            <li><strong style="color: #ffffff;">Sheet 2 - Department Statistics:</strong> Department-wise breakdown with totals and percentages</li>
                         </ul>
                     </div>
                     
-                    <p style="font-size: 13px; color: #666; margin-top: 30px;">
+                    <p style="font-size: 13px; color: #999999; margin-top: 30px;">
                         If you have any questions about this report, please reply to this email.
                     </p>
                     
-                    <p style="font-size: 13px; color: #666; margin-top: 20px;">
+                    <p style="font-size: 13px; color: #999999; margin-top: 20px;">
                         Best regards,<br>
-                        <strong>Woxsen Insights Team</strong>
+                        <strong style="color: #ffffff;">Woxsen Insights Team</strong>
                     </p>
                 </div>
                 
-                <div style="background: #333; padding: 20px; text-align: center; color: #999; font-size: 12px;">
-                    <p style="margin: 0;">© ${new Date().getFullYear()} Woxsen University. All rights reserved.</p>
-                    <p style="margin: 10px 0 0 0;">Sent from sobinsights@woxsen.edu.in</p>
+                <div style="background: #0a0a0a; padding: 20px; text-align: center; color: #666666; font-size: 12px; border-top: 1px solid #333333;">
+                    <p style="margin: 0; color: #888888;">© ${new Date().getFullYear()} Woxsen University. All rights reserved.</p>
+                    <p style="margin: 10px 0 0 0; color: #666666;">Sent from sobinsights@woxsen.edu.in</p>
                 </div>
             </div>
         `;
