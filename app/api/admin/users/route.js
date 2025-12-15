@@ -25,14 +25,17 @@ export async function GET(request) {
     await connectDB();
 
     const { searchParams } = new URL(request.url);
-    const status = searchParams.get('status'); // approved, pending, admins, all
+    const status = searchParams.get('status'); // approved, pending, rejected, admins, all
     console.log('📊 Filter status:', status);
 
     let filter = {};
     if (status === 'pending') {
       filter.isApproved = false;
+      filter.isRejected = { $ne: true }; // Not rejected
     } else if (status === 'approved') {
       filter.isApproved = true;
+    } else if (status === 'rejected') {
+      filter.isRejected = true;
     } else if (status === 'admins') {
       filter.role = 'admin';
     }
@@ -41,7 +44,7 @@ export async function GET(request) {
 
     // Optimized query with lean() and field selection
     const users = await User.find(filter)
-      .select('name email role department isApproved createdAt') // Only select needed fields
+      .select('name email role department isApproved isRejected createdAt') // Added isRejected field
       .sort({ createdAt: -1 })
       .lean(); // Convert to plain JavaScript objects for better performance
 

@@ -79,12 +79,19 @@ const UserCard = memo(({ user, onAction, isLoading }) => {
                 {/* Approval Status Badge */}
                 <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${user.isApproved
                   ? 'bg-green-100 text-green-800'
-                  : 'bg-yellow-100 text-yellow-800'
+                  : user.isRejected
+                    ? 'bg-red-100 text-red-800'
+                    : 'bg-yellow-100 text-yellow-800'
                   }`}>
                   {user.isApproved ? (
                     <>
                       <CheckCircle className="h-3 w-3 mr-1" />
                       Approved
+                    </>
+                  ) : user.isRejected ? (
+                    <>
+                      <XCircle className="h-3 w-3 mr-1" />
+                      Rejected
                     </>
                   ) : (
                     <>
@@ -127,21 +134,23 @@ const UserCard = memo(({ user, onAction, isLoading }) => {
                 ) : (
                   <>
                     <CheckCircle className="h-4 w-4 mr-1" />
-                    Approve
+                    {user.isRejected ? 'Re-Approve' : 'Approve'}
                   </>
                 )}
               </Button>
 
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => onAction(user._id, false)}
-                disabled={isLoading}
-                className="border-red-200 text-red-600 hover:bg-red-50"
-              >
-                <XCircle className="h-4 w-4 mr-1" />
-                Reject
-              </Button>
+              {!user.isRejected && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => onAction(user._id, false)}
+                  disabled={isLoading}
+                  className="border-red-200 text-red-600 hover:bg-red-50"
+                >
+                  <XCircle className="h-4 w-4 mr-1" />
+                  Reject
+                </Button>
+              )}
             </div>
           )}
         </div>
@@ -286,8 +295,9 @@ export default function AdminUsers() {
   };
 
   // Memoized filtered users - calculated from allUsers for accurate stats
-  const pendingUsers = useMemo(() => allUsers.filter(user => !user.isApproved), [allUsers]);
+  const pendingUsers = useMemo(() => allUsers.filter(user => !user.isApproved && !user.isRejected), [allUsers]);
   const approvedUsers = useMemo(() => allUsers.filter(user => user.isApproved), [allUsers]);
+  const rejectedUsers = useMemo(() => allUsers.filter(user => user.isRejected), [allUsers]);
   const adminUsers = useMemo(() => allUsers.filter(user => user.role === 'admin'), [allUsers]);
 
   // Memoized paginated users - from filtered display users
@@ -305,22 +315,42 @@ export default function AdminUsers() {
     try {
       setActionLoading(prev => ({ ...prev, [userId]: true }));
 
-      const response = await fetch(`/api/admin/users/${userId}/approve`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ approved }),
-      });
+      let response;
+
+      if (approved) {
+        // Approve user - PATCH request
+        response = await fetch(`/api/admin/users/${userId}/approve`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ approved: true }),
+        });
+      } else {
+        // Reject user - PATCH request (marks as rejected, doesn't delete)
+        if (!confirm('Are you sure you want to reject this user? They will be moved to the Rejected Users section.')) {
+          setActionLoading(prev => ({ ...prev, [userId]: false }));
+          return;
+        }
+
+        response = await fetch(`/api/admin/users/${userId}/reject`, {
+          method: 'PATCH',
+        });
+      }
 
       if (response.ok) {
+        const data = await response.json();
+        console.log(data.message);
         // Refresh users list
         fetchUsers();
       } else {
-        console.error('Failed to update user');
+        const errorData = await response.json();
+        console.error('Failed to update user:', errorData.error);
+        alert(`Error: ${errorData.error || 'Failed to process request'}`);
       }
     } catch (error) {
       console.error('User action error:', error);
+      alert('An error occurred. Please try again.');
     } finally {
       setActionLoading(prev => ({ ...prev, [userId]: false }));
     }
@@ -403,7 +433,7 @@ export default function AdminUsers() {
           </Card>
         </div>
 
-        {/* Filter Tabs - Added Admins Only filter */}
+        {/* Filter Tabs - Added Rejected Users filter */}
         <div className="flex flex-wrap gap-2 mb-6">
           <Button
             variant={filter === 'pending' ? 'default' : 'outline'}
@@ -416,6 +446,14 @@ export default function AdminUsers() {
             onClick={() => setFilter('approved')}
           >
             Approved ({approvedUsers.length})
+          </Button>
+          <Button
+            variant={filter === 'rejected' ? 'default' : 'outline'}
+            onClick={() => setFilter('rejected')}
+            className={filter === 'rejected' ? 'bg-red-600 hover:bg-red-700' : 'border-red-200 text-red-600 hover:bg-red-50'}
+          >
+            <XCircle className="h-4 w-4 mr-1" />
+            Rejected Users ({rejectedUsers.length})
           </Button>
           <Button
             variant={filter === 'admins' ? 'default' : 'outline'}
